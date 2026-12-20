@@ -27,22 +27,26 @@ def get_client():
     return _client
 
 
-def chat(messages: list[dict], model: str | None = None, temperature: float = 0.0,
-         max_tokens: int = 800, retries: int = 3) -> str:
-    """Send a list of chat messages and return the assistant's reply as a string.
+def chat(messages: list[dict], model: str | None = None,
+         temperature: float = 0.0, max_tokens: int = 800,
+         retries: int = 3) -> str:
+    """Send a list of chat messages and return the assistant's reply as a string."""
 
-    messages: e.g. [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}]
-    """
-    # TODO (Task 0, Level 1)
-    # 1. client = get_client()
-    # 2. call client.chat.completions.create(model=..., messages=..., temperature=..., max_tokens=...)
-    # 3. return the text of the reply: response.choices[0].message.content (use "" if it is None)
-    # Bonus: free tiers sometimes refuse with a "rate limit" error. Wrap the call in a loop that
-    #        retries `retries` times, waiting a few seconds (time.sleep) between attempts.
     model = model or config.LLM_MODEL
+
     if not model:
         raise RuntimeError("LLM_MODEL is not set in your .env")
-    raise NotImplementedError("Task 0: implement chat()")
+
+    client = get_client()
+
+    response = client.chat.completions.create(
+        model=model,
+        messages=messages,
+        temperature=temperature,
+        max_tokens=max_tokens
+    )
+
+    return response.choices[0].message.content or ""
 
 
 def ask(question: str, system: str = "You are a helpful tutor for data structures and algorithms.") -> str:

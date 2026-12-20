@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field, asdict
 
 # Sections that are just link lists / noise and should not become chunks
-NOISE_HEADINGS = ("practice problems", "problems", "other sources", "references", "related articles")
+NOISE_HEADINGS = ("practice problems","practise problems","problems","other sources","references","related articles")
 
 
 @dataclass
@@ -68,10 +68,19 @@ def chunk_fixed_size(text: str, size: int = 1000, overlap: int = 100) -> list[st
 
     chunk_fixed_size("abcdefghij", size=4, overlap=1) -> ["abcd", "defg", "ghij"]
     """
-    # TODO (Task 1, Level 1)
-    # Hint: step = size - overlap. Loop `start` over range(0, len(text), step) and take
-    #       text[start:start + size]. Stop once a piece reaches the end of the text.
-    raise NotImplementedError("Task 1 Level 1: chunk_fixed_size")
+    chunks = []
+    step = size - overlap
+
+    for start in range(0, len(text), step):
+
+        end = start + size
+        piece = text[start:end]
+        chunks.append(piece)
+
+        if end >= len(text):
+            break
+
+    return chunks
 
 
 # ----------------------------------------------------------------------------
@@ -92,19 +101,54 @@ def split_into_sections(markdown: str) -> list[tuple[str, str]]:
       are dropped.
     - Bodies are stripped of leading/trailing whitespace; sections with an empty body are dropped.
     """
-    # TODO (Task 1, Level 2)
-    # Suggested plan:
-    #   sections = [("Introduction", [])]   # list of (path, list_of_lines)
-    #   current_h2 = ""; in_code = False; skipping = False
-    #   for line in markdown.splitlines():
-    #       - if the line starts with ``` (after .strip()), flip in_code
-    #       - outside code, skip the '# ' title line
-    #       - outside code, a line starting with '## ' or '### ' starts a new section:
-    #             work out its path, decide if it is noise, append (path, []) to sections
-    #             (append a marker like ("__noise__", []) for noise so its lines go nowhere useful)
-    #       - otherwise append the line to the LAST section's list of lines
-    #   finally join each section's lines with "\n", strip, and keep non-noise, non-empty ones.
-    raise NotImplementedError("Task 1 Level 2: split_into_sections")
+
+    sections = [("Introduction", [])]
+
+    current_h2 = ""
+    in_code = False
+    skipping = False
+
+    for line in markdown.splitlines():
+        # Handle code-block delimiters
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            if not skipping:
+                sections[-1][1].append(line)
+            continue
+        # Skip the article title
+        if not in_code and line.startswith("# "):
+            continue
+        # Handle main headings
+        if not in_code and line.startswith("## "):
+            current_h2 = line[3:].strip()
+            skipping = is_noise_heading(current_h2)
+            if not skipping:
+                sections.append((current_h2, []))
+            continue
+        # Handle subheadings
+        if not in_code and line.startswith("### "):
+            heading = line[4:].strip()
+            skipping = (
+                is_noise_heading(current_h2)
+                or is_noise_heading(heading)
+            )
+            if not skipping:
+                if current_h2:
+                    path = current_h2 + " > " + heading
+                else:
+                    path = heading
+                sections.append((path, []))
+            continue
+        # Handle ordinary content
+        if not skipping:
+            sections[-1][1].append(line)
+    # Convert lists of lines into section bodies
+    result = []
+    for path, lines in sections:
+        body = "\n".join(lines).strip()
+        if body:
+            result.append((path, body))
+    return result
 
 
 # ----------------------------------------------------------------------------
@@ -120,11 +164,14 @@ def merge_small_sections(sections: list[tuple[str, str]], min_chars: int = 300) 
     When gluing: paths are joined with ' + ' (e.g. "Introduction + Algorithm"),
     bodies are joined with a blank line ("\\n\\n").
     """
-    # TODO (Task 1, Level 3)
-    # Build a new list `merged` of [path, body] pairs (lists, so you can edit them).
-    # For each (path, body): glue it onto merged[-1] if body is small OR merged[-1] is small,
-    # otherwise start a new entry. Return a list of tuples.
-    raise NotImplementedError("Task 1 Level 3: merge_small_sections")
+    merged = []
+    for path, body in sections:
+        if merged and (len(body) < min_chars or len(merged[-1][1]) < min_chars):
+            merged[-1][0] += " + " + path
+            merged[-1][1] += "\n\n" + body
+        else:
+            merged.append([path, body])
+    return [(path, body) for path, body in merged]
 
 
 def _blocks(body: str) -> list[str]:
@@ -147,11 +194,20 @@ def split_large_section(body: str, max_chars: int = 2500) -> list[str]:
     """Split a long body into parts of at most ~max_chars, cutting only between paragraphs
     (blank lines) and never inside a code block. A single paragraph/code block longer than
     max_chars stays whole. Parts are joined from paragraphs with a blank line between them."""
-    # TODO (Task 1, Level 3)
-    # Use the helper _blocks(body): it gives you paragraphs, with code blocks kept whole.
-    # Add blocks to a `current` part until adding the next one would go over max_chars,
-    # then start a new part.
-    raise NotImplementedError("Task 1 Level 3: split_large_section")
+    blocks = _blocks(body)
+    parts = []
+    current = ""
+    for block in blocks:
+        if not current:
+            current = block
+        elif len(current) + 2 + len(block) <= max_chars:
+            current += "\n\n" + block
+        else:
+            parts.append(current)
+            current = block
+    if current:
+        parts.append(current)
+    return parts
 
 
 # ----------------------------------------------------------------------------
