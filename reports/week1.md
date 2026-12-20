@@ -1,10 +1,10 @@
-# Week 1 Report: <Vaibhav Kalya> (<Vaibhavkalya>)
+# Week 1 Report: Vaibhav Kalya (Vaibhavkalya)
 
 
 ## Setup
 - LLM provider and model: Groq — openai/gpt-oss-120b
 - Embedding model: sentence-transformers/all-MiniLM-L6-v2
-- Levels completed per task: T0: 1–2; T1: 1–3; T2–T5: Pending
+- Levels completed per task: T0: 1–2; T1: 1–3; T2: 1–2; T3: 1–3; T4: 1–3; T5: 1-2.
 
 ## Task 0: First LLM call
 ### Best hallucination caught (question / LLM answer / correct answer / why it went wrong):
